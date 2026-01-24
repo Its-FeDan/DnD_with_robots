@@ -22,123 +22,151 @@ class GameConstructor:
 
     async def run(self):
         """Run the Game Constructor agent through all 7 tasks"""
-        await connection_manager.send_agent_status("Game Constructor", "Starting setup")
+        try:
+            if not self.game:
+                print(f"ERROR: Game {self.game_id} not found in game_manager")
+                return
 
-        system_prompt = self._build_system_prompt()
-        self.conversation_history.append({
-            "role": "system",
-            "content": system_prompt
-        })
+            await connection_manager.send_agent_status("Game Constructor", "Starting setup")
 
-        # Initial user message
-        user_message = self._build_initial_message()
-        self.conversation_history.append({
-            "role": "user",
-            "content": user_message
-        })
+            system_prompt = self._build_system_prompt()
+            self.conversation_history.append({
+                "role": "system",
+                "content": system_prompt
+            })
 
-        # Run agent loop
-        max_turns = 50
-        turn = 0
+            # Initial user message
+            user_message = self._build_initial_message()
+            self.conversation_history.append({
+                "role": "user",
+                "content": user_message
+            })
 
-        while turn < max_turns:
-            turn += 1
+            # Run agent loop
+            # Increased to 150 to allow time for creating all 50 items
+            max_turns = 150
+            turn = 0
 
-            # Update agent status
-            status = await self._get_current_task_status()
-            await connection_manager.send_agent_status("Game Constructor", status)
+            while turn < max_turns:
+                turn += 1
 
-            # Make API call
-            response = await openrouter_client.chat_completion(
-                model=config.GC_MODEL,
-                messages=self.conversation_history,
-                tools=GC_TOOLS,
-                temperature=0.8
-            )
+                # Update agent status
+                status = await self._get_current_task_status()
+                await connection_manager.send_agent_status("Game Constructor", status)
 
-            if "choices" not in response or len(response["choices"]) == 0:
-                break
+                # Make API call
+                response = await openrouter_client.chat_completion(
+                    model=config.GC_MODEL,
+                    messages=self.conversation_history,
+                    tools=GC_TOOLS,
+                    temperature=0.8
+                )
 
-            choice = response["choices"][0]
-            message = choice["message"]
+                if "choices" not in response or len(response["choices"]) == 0:
+                    break
 
-            # Add assistant message to history
-            self.conversation_history.append(message)
+                choice = response["choices"][0]
+                message = choice["message"]
 
-            # Check for tool calls
-            if message.get("tool_calls"):
-                for tool_call in message["tool_calls"]:
-                    function_name = tool_call["function"]["name"]
-                    arguments = json.loads(tool_call["function"]["arguments"])
+                # Add assistant message to history
+                self.conversation_history.append(message)
 
-                    # Execute tool
-                    result = await self._execute_tool(function_name, arguments)
+                # Check for tool calls
+                if message.get("tool_calls"):
+                    for tool_call in message["tool_calls"]:
+                        function_name = tool_call["function"]["name"]
+                        arguments = json.loads(tool_call["function"]["arguments"])
 
-                    # Add tool result to history
+                        # Execute tool
+                        result = await self._execute_tool(function_name, arguments)
+
+                        # Add tool result to history
+                        self.conversation_history.append({
+                            "role": "tool",
+                            "tool_call_id": tool_call["id"],
+                            "content": json.dumps(result)
+                        })
+
+                        # Check if setup is complete
+                        if function_name == "finalize_setup":
+                            self.game.gc_setup_complete = True
+                            self.game.game_started = True
+                            game_manager.save_game(self.game_id)
+                            await connection_manager.send_game_state_update(self.game.model_dump())
+                            await connection_manager.send_agent_status("Game Constructor", "Setup complete!")
+                            return
+
+                # If no tool calls and has content, agent is planning/thinking
+                elif message.get("content"):
+                    # Agent is in planning phase, continue
                     self.conversation_history.append({
-                        "role": "tool",
-                        "tool_call_id": tool_call["id"],
-                        "content": json.dumps(result)
+                        "role": "user",
+                        "content": "Continue with the next task. Remember to write a plan before execution."
                     })
 
-                    # Check if setup is complete
-                    if function_name == "finalize_setup":
-                        self.game.gc_setup_complete = True
-                        self.game.game_started = True
-                        game_manager.save_game(self.game_id)
-                        await connection_manager.send_game_state_update(self.game.model_dump())
-                        await connection_manager.send_agent_status("Game Constructor", "Setup complete!")
-                        return
+                # Save progress periodically
+                if turn % 5 == 0:
+                    game_manager.save_game(self.game_id)
+                    await connection_manager.send_game_state_update(self.game.model_dump())
 
-            # If no tool calls and has content, agent is planning/thinking
-            elif message.get("content"):
-                # Agent is in planning phase, continue
-                self.conversation_history.append({
-                    "role": "user",
-                    "content": "Continue with the next task. Remember to write a plan before execution."
-                })
+            await connection_manager.send_agent_status("Game Constructor", "Completed setup")
 
-            # Save progress periodically
-            if turn % 5 == 0:
-                game_manager.save_game(self.game_id)
-                await connection_manager.send_game_state_update(self.game.model_dump())
-
-        await connection_manager.send_agent_status("Game Constructor", "Completed setup")
+        except Exception as e:
+            print(f"ERROR in Game Constructor: {e}")
+            import traceback
+            traceback.print_exc()
+            await connection_manager.send_agent_status("Game Constructor", f"Error: {str(e)}")
 
     def _build_system_prompt(self) -> str:
         return f"""You are the Game Constructor for an AI-driven tabletop RPG.
 
-Your task is to create a complete game world based on the player's preferences.
+EFFICIENCY IS CRITICAL: You have a limited number of turns. Minimize planning, maximize tool calls.
 
-You MUST complete ALL 7 tasks in order:
-1. Create Story (narrative arc, objectives, story beats)
-2. Create Pre-written Recruitable NPCs (at least {self.game.config.party_size or 2} NPCs)
-3. Create Enemies (10-entry monster codex)
-4. Create Map Backgrounds (multiple locations)
-5. Create Assets (props and environmental elements)
-6. Create Dynamic Controls (5 UI controls specific to this game)
-7. Create Item Codex (50 items)
+You MUST complete ALL 7 tasks with EXACT quantities:
+1. Story: 1x create_story
+2. NPCs: {self.game.config.party_size or 2}x create_npc
+3. Monsters: 10x create_monster (BATCH THESE - do all 10 in one response)
+4. Locations: 5+x create_location (BATCH THESE)
+5. Assets: Optional
+6. Controls: 5x create_control (BATCH THESE - unique labels only)
+7. Items: 50x create_item (BATCH IN GROUPS OF 10 - do 10 items per response, 5 responses total)
 
-CRITICAL RULES:
-- For EACH task, write a plan BEFORE execution
-- Use the appropriate tool for each task
-- Create content appropriate to the theme: {self.game.config.theme or 'fantasy'}
-- Be creative and detailed
-- After completing all tasks, call finalize_setup
+BATCHING STRATEGY FOR EFFICIENCY:
+- Make MULTIPLE tool calls in a SINGLE response when possible
+- Example: Call create_item 10 times in one response, repeat 5 times = 50 items
+- DON'T plan each item individually - just execute create_item with different names/descriptions
+- The system gives you "remaining: X" feedback - use it to track progress
 
-Theme: {self.game.config.theme or 'fantasy adventure'}
+CRITICAL: After 50 items, 10 monsters, 5 controls, {self.game.config.party_size or 2} NPCs, call finalize_setup.
+
+Theme: {self.game.config.theme or 'fantasy'}
 Adventure Length: {self.game.config.adventure_length_minutes} minutes
-Party Size: {self.game.config.party_size or 'flexible'}
-Player Background: {self.game.config.player_background or 'none provided'}
 """
 
     def _build_initial_message(self) -> str:
+        party_size = self.game.config.party_size or 2
         return f"""Create a complete game world based on these preferences:
 
 Theme: {self.game.config.theme or 'fantasy adventure'}
 Adventure Length: {self.game.config.adventure_length_minutes} minutes
 Party Size: {self.game.config.party_size or 'flexible'}
 Player Background: {self.game.config.player_background or 'none provided'}
+
+You MUST complete this checklist. After each task, I will confirm completion:
+
+CHECKLIST:
+[ ] Task 1: Create Story (1x create_story call with narrative_arc, quest_objectives, story_beats)
+[ ] Task 2: Create {party_size} NPCs (call create_npc exactly {party_size} times)
+[ ] Task 3: Create 10 Monsters (call create_monster exactly 10 times)
+[ ] Task 4: Create 5+ Locations (call create_location at least 5 times)
+[ ] Task 5: Create Assets (optional, but recommended)
+[ ] Task 6: Create 5 Unique Controls (call create_control exactly 5 times, NO duplicates)
+[ ] Task 7: Create 50 Items (call create_item exactly 50 times)
+[ ] Task 8: Finalize Setup (1x finalize_setup call with dm_avatar_description)
+
+IMPORTANT FOR TASK 7 (Items):
+You MUST create exactly 50 items. The system will tell you "remaining: X" after each item.
+Continue calling create_item until "remaining: 0".
 
 Begin with Task 1: Create the story. Write your plan first, then execute.
 """
@@ -245,7 +273,13 @@ Begin with Task 1: Create the story. Write your plan first, then execute.
                 )
 
                 self.game.codex.items.append(item)
-                return {"success": True, "item_id": item_id}
+                total_items = len(self.game.codex.items)
+                return {
+                    "success": True,
+                    "item_id": item_id,
+                    "total_items": total_items,
+                    "remaining": 50 - total_items
+                }
 
             elif function_name == "create_location":
                 location_id = f"loc_{uuid.uuid4().hex[:8]}"
@@ -269,6 +303,14 @@ Begin with Task 1: Create the story. Write your plan first, then execute.
                 return {"success": True, "location_id": location_id}
 
             elif function_name == "create_control":
+                # Check for duplicate labels
+                label = arguments["label"]
+                if any(c.label == label for c in self.game.dynamic_controls):
+                    return {
+                        "success": False,
+                        "error": f"Control with label '{label}' already exists. Create a unique control instead."
+                    }
+
                 control_id = f"ctrl_{uuid.uuid4().hex[:8]}"
                 control = DynamicControl(
                     id=control_id,
@@ -279,13 +321,36 @@ Begin with Task 1: Create the story. Write your plan first, then execute.
                 )
 
                 self.game.dynamic_controls.append(control)
-                return {"success": True, "control_id": control_id}
+                return {"success": True, "control_id": control_id, "total_controls": len(self.game.dynamic_controls)}
 
             elif function_name == "finalize_setup":
+                # Validate all tasks are complete
+                errors = []
+
+                if len(self.game.codex.items) < 50:
+                    errors.append(f"Only {len(self.game.codex.items)} items created (need 50)")
+
+                if len(self.game.dynamic_controls) < 5:
+                    errors.append(f"Only {len(self.game.dynamic_controls)} controls created (need 5)")
+
+                if len(self.game.codex.monsters) < 10:
+                    errors.append(f"Only {len(self.game.codex.monsters)} monsters created (need 10)")
+
+                npc_count = len([c for c in self.game.characters.values() if c.type == CharacterType.NPC])
+                required_npcs = self.game.config.party_size or 2
+                if npc_count < required_npcs:
+                    errors.append(f"Only {npc_count} NPCs created (need {required_npcs})")
+
+                if errors:
+                    return {
+                        "success": False,
+                        "error": "Cannot finalize - tasks incomplete: " + "; ".join(errors)
+                    }
+
                 # Generate DM avatar
                 dm_avatar_description = arguments.get("dm_avatar_description", "Dungeon Master, wise storyteller")
                 self.game.dm_state.avatar_url = await image_service.generate_and_save_avatar(dm_avatar_description, "DM")
-                return {"success": True, "message": "Game setup finalized"}
+                return {"success": True, "message": "Game setup finalized - all tasks complete!"}
 
             return {"success": False, "error": "Unknown tool"}
 

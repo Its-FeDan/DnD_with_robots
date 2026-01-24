@@ -102,8 +102,16 @@ All core features have been implemented and tested:
 - ✅ **Phase 6**: Polish (Load game UI, error recovery)
 - ✅ **Phase 7**: Testing (System tests, integration verification)
 
-### Latest Additions (Ralph Loop Iteration 1)
+### Latest Additions
 
+**Ralph Loop Iteration 2:**
+- Fixed GC to create exactly 50 items (was only creating 5)
+- Fixed duplicate dynamic controls with validation
+- Added player character creation (was missing!)
+- Enhanced GC with structured checklist for task completion
+- Added item count feedback ("remaining: X") to help AI track progress
+
+**Ralph Loop Iteration 1:**
 - Image generation for avatars, backgrounds, and icons
 - Load saved games UI with game selection
 - Retry logic and error recovery for API failures

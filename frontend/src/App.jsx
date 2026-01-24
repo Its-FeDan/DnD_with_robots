@@ -15,6 +15,7 @@ function App() {
   const setSetupComplete = useGameStore((state) => state.setSetupComplete);
   const updateAgentStatus = useGameStore((state) => state.updateAgentStatus);
   const addStreamingContent = useGameStore((state) => state.addStreamingContent);
+  const agentStatuses = useGameStore((state) => state.agentStatuses);
 
   useEffect(() => {
     if (gameId) {
@@ -98,11 +99,14 @@ function App() {
   }
 
   if (!setupComplete) {
+    const gcStatus = agentStatuses['Game Constructor'];
     return (
       <div className="loading-screen">
         <h2>Game Constructor is preparing your adventure...</h2>
         <div className="spinner"></div>
-        {/* Agent status will show here */}
+        {gcStatus && (
+          <p className="agent-status">{gcStatus}</p>
+        )}
       </div>
     );
   }

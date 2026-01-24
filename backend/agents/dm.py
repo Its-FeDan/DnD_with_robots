@@ -47,8 +47,10 @@ class DMAgent:
 
         # Generate response with streaming
         message_id = f"msg_{uuid.uuid4().hex[:8]}"
+        chunk_count = 0
 
         try:
+            print(f"DM: Starting response generation for game {self.game_id}")
             async for chunk in openrouter_client.chat_completion(
                 model=config.DM_MODEL,
                 messages=messages,
@@ -56,6 +58,9 @@ class DMAgent:
                 stream=True,
                 temperature=0.8
             ):
+                chunk_count += 1
+                print(f"DM: Received chunk {chunk_count}: {chunk[:100] if isinstance(chunk, str) else chunk}")
+
                 # Stream to client
                 if isinstance(chunk, str) and not chunk.startswith("{"):
                     await connection_manager.stream_message(message_id, chunk)
@@ -71,8 +76,12 @@ class DMAgent:
                                     json.loads(tool_call["function"]["arguments"])
                                 )
 
+            print(f"DM: Response complete. Total chunks: {chunk_count}")
+
         except Exception as e:
             print(f"DM error: {e}")
+            import traceback
+            traceback.print_exc()
 
         # Clear streaming message
         await connection_manager.broadcast({

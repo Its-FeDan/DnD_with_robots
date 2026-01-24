@@ -53,6 +53,13 @@ async def create_game(request: CreateGameRequest, background_tasks: BackgroundTa
     }
 
 
+@app.get("/api/games/saves")
+async def list_saved_games():
+    """List all saved games - MUST be before {game_id} route"""
+    saves = game_manager.list_saves()
+    return {"saves": saves}
+
+
 @app.get("/api/games/{game_id}")
 async def get_game(game_id: str):
     """Get game state"""
@@ -71,13 +78,6 @@ async def save_game(game_id: str):
         raise HTTPException(status_code=404, detail="Game not found")
 
     return {"status": "saved"}
-
-
-@app.get("/api/games/saves")
-async def list_saved_games():
-    """List all saved games"""
-    saves = game_manager.list_saves()
-    return {"saves": saves}
 
 
 @app.post("/api/games/{game_id}/load")

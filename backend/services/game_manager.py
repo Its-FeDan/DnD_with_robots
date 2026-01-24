@@ -21,11 +21,28 @@ class GameManager:
 
     def create_game(self, game_config: GameConfig) -> GameState:
         """Create a new game instance"""
+        from models.character import Character, CharacterType, Attribute, AttributeType
+
         game_id = f"game_{uuid.uuid4().hex[:12]}"
         game_state = GameState(
             game_id=game_id,
             config=game_config
         )
+
+        # Create player character
+        player = Character(
+            id="player",
+            name="Player",  # Will be set by GC based on story
+            type=CharacterType.PLAYER,
+            attributes={
+                "health": Attribute(current=100, max=100, type=AttributeType.STANDARD),
+                "money": Attribute(current=50, type=AttributeType.STANDARD)
+            },
+            inventory=[],
+            system_prompt=f"You are the player character. Background: {game_config.player_background or 'An adventurer seeking glory.'}"
+        )
+        game_state.characters["player"] = player
+
         self.games[game_id] = game_state
         return game_state
 

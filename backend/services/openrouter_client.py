@@ -24,9 +24,10 @@ class OpenRouterClient:
         stream: bool = False,
         max_tokens: int = 4000,
         temperature: float = 0.7
-    ) -> Dict[str, Any]:
+    ):
         """
         Make a chat completion request to OpenRouter
+        Returns: Dict when stream=False, AsyncGenerator when stream=True
         """
         payload = {
             "model": model,
@@ -40,7 +41,7 @@ class OpenRouterClient:
             payload["tool_choice"] = "auto"
 
         if stream:
-            return await self._stream_completion(payload)
+            return self._stream_completion(payload)
         else:
             return await self._single_completion(payload)
 
