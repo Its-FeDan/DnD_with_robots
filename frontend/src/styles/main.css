@@ -1,0 +1,542 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #1a1a2e;
+  color: #eee;
+  line-height: 1.6;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Setup Form */
+.setup-form-container {
+  max-width: 600px;
+  margin: 50px auto;
+  padding: 30px;
+  background: #16213e;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+.setup-form-container h1 {
+  text-align: center;
+  margin-bottom: 30px;
+  color: #f39c12;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 5px;
+  color: #ddd;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  padding: 10px;
+  background: #0f1626;
+  border: 1px solid #444;
+  border-radius: 5px;
+  color: #eee;
+  font-size: 14px;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: #f39c12;
+}
+
+.submit-button {
+  width: 100%;
+  padding: 12px;
+  background: #f39c12;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.submit-button:hover {
+  background: #e67e22;
+}
+
+/* Loading Screen */
+.loading-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  text-align: center;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid #333;
+  border-top-color: #f39c12;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-top: 20px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Game Board */
+.game-board {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.game-header {
+  padding: 15px 30px;
+  background: #16213e;
+  border-bottom: 2px solid #f39c12;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.game-header h1 {
+  font-size: 24px;
+  color: #f39c12;
+}
+
+.game-info {
+  display: flex;
+  gap: 20px;
+  color: #ddd;
+}
+
+.game-main {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 20px;
+  padding: 20px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.game-left,
+.game-right {
+  overflow-y: auto;
+}
+
+/* Agent Status */
+.agent-status-container {
+  background: #16213e;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.agent-status-container h3 {
+  color: #f39c12;
+  margin-bottom: 10px;
+}
+
+.agent-status-item {
+  padding: 8px;
+  background: #0f1626;
+  border-radius: 5px;
+  margin-bottom: 8px;
+}
+
+.agent-name {
+  font-weight: bold;
+  color: #f39c12;
+  margin-right: 5px;
+}
+
+.loading-dots {
+  color: #888;
+  animation: blink 1.5s infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* Board State */
+.board-state {
+  background: #16213e;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.board-state h3 {
+  color: #f39c12;
+  margin-bottom: 10px;
+}
+
+/* Quest Objectives */
+.quest-objectives {
+  background: #16213e;
+  padding: 15px;
+  border-radius: 8px;
+}
+
+.quest-objectives h3 {
+  color: #f39c12;
+  margin-bottom: 10px;
+}
+
+.quest-objectives ul {
+  list-style-position: inside;
+  color: #ddd;
+}
+
+/* Chat Box */
+.chatbox-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #16213e;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.messages-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 15px;
+}
+
+.message {
+  margin-bottom: 15px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #0f1626;
+}
+
+.message-dm {
+  border-left: 3px solid #f39c12;
+}
+
+.message-player {
+  border-left: 3px solid #3498db;
+}
+
+.message-companion,
+.message-npc {
+  border-left: 3px solid #2ecc71;
+}
+
+.message-streaming {
+  border-left: 3px solid #9b59b6;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.message-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  font-size: 12px;
+  color: #888;
+}
+
+.message-sender {
+  font-weight: bold;
+  color: #f39c12;
+}
+
+.message-content {
+  color: #eee;
+}
+
+.message-input-form {
+  padding: 15px;
+  background: #0f1626;
+  border-top: 1px solid #444;
+}
+
+.recipient-selector {
+  margin-bottom: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.recipient-selector label {
+  color: #ddd;
+}
+
+.recipient-selector select {
+  padding: 5px;
+  background: #16213e;
+  color: #eee;
+  border: 1px solid #444;
+  border-radius: 5px;
+}
+
+.message-input-form textarea {
+  width: 100%;
+  padding: 10px;
+  background: #16213e;
+  border: 1px solid #444;
+  border-radius: 5px;
+  color: #eee;
+  resize: none;
+  margin-bottom: 10px;
+}
+
+.chat-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.chat-actions button {
+  flex: 1;
+  padding: 10px;
+  background: #f39c12;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background 0.3s;
+}
+
+.chat-actions button:hover {
+  background: #e67e22;
+}
+
+.chat-actions button[type="button"] {
+  background: #3498db;
+}
+
+.chat-actions button[type="button"]:hover {
+  background: #2980b9;
+}
+
+/* Characters Panel */
+.characters-panel {
+  background: #16213e;
+  padding: 15px;
+  border-radius: 8px;
+}
+
+.characters-panel h3 {
+  color: #f39c12;
+  margin-bottom: 15px;
+}
+
+.character-card {
+  background: #0f1626;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.character-card h4 {
+  color: #f39c12;
+  margin-bottom: 5px;
+}
+
+.character-type {
+  font-size: 12px;
+  color: #888;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.attribute {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid #222;
+}
+
+.attr-name {
+  color: #ddd;
+  text-transform: capitalize;
+}
+
+.attr-value {
+  color: #f39c12;
+  font-weight: bold;
+}
+
+/* Inventory Panel */
+.inventory-panel {
+  background: #16213e;
+  padding: 15px;
+  border-radius: 8px;
+  margin-top: 20px;
+}
+
+.inventory-panel h3 {
+  color: #f39c12;
+  margin-bottom: 15px;
+}
+
+.inventory-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.inventory-item {
+  background: #0f1626;
+  padding: 10px;
+  border-radius: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.item-icon {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.item-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.item-name {
+  font-weight: bold;
+  color: #f39c12;
+}
+
+.item-quantity {
+  color: #888;
+  font-size: 12px;
+}
+
+.item-rarity {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #3498db;
+}
+
+.item-description {
+  font-size: 12px;
+  color: #bbb;
+}
+
+.empty-inventory {
+  text-align: center;
+  color: #888;
+  padding: 20px;
+}
+
+/* Dynamic Controls */
+.dynamic-controls-panel {
+  background: #16213e;
+  padding: 15px;
+  border-radius: 8px;
+  margin-top: 20px;
+}
+
+.dynamic-controls-panel h3 {
+  color: #f39c12;
+  margin-bottom: 15px;
+}
+
+.controls-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.dynamic-control {
+  background: #0f1626;
+  padding: 12px;
+  border-radius: 5px;
+}
+
+.dynamic-control label {
+  display: block;
+  margin-bottom: 8px;
+  color: #ddd;
+  font-weight: bold;
+}
+
+.dynamic-control input[type="range"] {
+  width: 100%;
+  margin-bottom: 5px;
+}
+
+.control-value {
+  display: inline-block;
+  margin-left: 10px;
+  color: #f39c12;
+  font-weight: bold;
+}
+
+.control-description {
+  font-size: 12px;
+  color: #888;
+  margin-top: 5px;
+}
+
+.radio-option {
+  display: block;
+  margin: 5px 0;
+  color: #ddd;
+  font-weight: normal;
+}
+
+.control-button {
+  padding: 8px 16px;
+  background: #3498db;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.control-button:hover {
+  background: #2980b9;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f1626;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
