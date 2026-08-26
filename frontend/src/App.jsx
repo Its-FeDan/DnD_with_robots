@@ -41,6 +41,10 @@ function App() {
             addStreamingContent(data.message_id, data.content);
             break;
 
+          case 'message_complete':
+            useGameStore.getState().clearStreamingMessage(data.message_id);
+            break;
+
           case 'error':
             console.error('Server error:', data.message);
             break;
