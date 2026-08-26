@@ -42,48 +42,68 @@ class DMAgent:
             "content": "Respond to the player's action and continue the story. Use tools as needed to update the game state."
         })
 
-        # Update agent status
         await connection_manager.send_agent_status("DM", "Processing turn")
 
-        # Generate response with streaming
         message_id = f"msg_{uuid.uuid4().hex[:8]}"
-        chunk_count = 0
+        narration_parts = []
 
         try:
             print(f"DM: Starting response generation for game {self.game_id}")
-            async for chunk in openrouter_client.chat_completion(
-                model=config.DM_MODEL,
-                messages=messages,
-                tools=DM_TOOLS,
-                stream=True,
-                temperature=0.8
-            ):
-                chunk_count += 1
-                print(f"DM: Received chunk {chunk_count}: {chunk[:100] if isinstance(chunk, str) else chunk}")
+            for _ in range(8):
+                response = await openrouter_client.chat_completion(
+                    model=config.DM_MODEL,
+                    messages=messages,
+                    tools=DM_TOOLS,
+                    stream=False,
+                    temperature=0.8
+                )
 
-                # Stream to client
-                if isinstance(chunk, str) and not chunk.startswith("{"):
-                    await connection_manager.stream_message(message_id, chunk)
-                elif chunk.startswith("{"):
-                    # Tool call in streaming mode
-                    tool_data = json.loads(chunk)
-                    if "tool_calls" in tool_data:
-                        # Execute tool calls
-                        for tool_call in tool_data["tool_calls"]:
-                            if "function" in tool_call:
-                                await self._execute_tool(
-                                    tool_call["function"]["name"],
-                                    json.loads(tool_call["function"]["arguments"])
-                                )
+                if "choices" not in response or not response["choices"]:
+                    break
 
-            print(f"DM: Response complete. Total chunks: {chunk_count}")
+                message = response["choices"][0]["message"]
+                messages.append(message)
+
+                content = message.get("content") or ""
+                if content:
+                    narration_parts.append(content)
+                    await connection_manager.stream_message(message_id, content)
+
+                tool_calls = message.get("tool_calls") or []
+                if not tool_calls:
+                    break
+
+                for tool_call in tool_calls:
+                    function = tool_call.get("function") or {}
+                    name = function.get("name")
+                    raw_args = function.get("arguments") or "{}"
+                    arguments = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+                    result = await self._execute_tool(name, arguments)
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": tool_call.get("id", ""),
+                        "content": json.dumps(result)
+                    })
+
+            print(f"DM: Response complete. Parts: {len(narration_parts)}")
 
         except Exception as e:
             print(f"DM error: {e}")
             import traceback
             traceback.print_exc()
+            if not narration_parts:
+                narration_parts.append("The DM hesitates... (the story could not be generated this turn)")
 
-        # Clear streaming message
+        full_content = "\n\n".join(narration_parts).strip()
+        if full_content:
+            self.game.message_history.append(Message(
+                id=message_id,
+                sender=MessageSender(id="dm", name="DM", type="dm"),
+                recipients=[],
+                content=full_content,
+                visibility=MessageVisibility.PUBLIC
+            ))
+
         await connection_manager.broadcast({
             "type": "message_complete",
             "message_id": message_id

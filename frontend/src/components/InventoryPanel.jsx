@@ -22,8 +22,11 @@ function InventoryPanel({ characterId }) {
       <div className="inventory-grid">
         {character.inventory && character.inventory.length > 0 ? (
           character.inventory.map((invItem) => {
-            const item = getItemDetails(invItem.item_id);
-            if (!item) return null;
+            const item = getItemDetails(invItem.item_id) || {
+              name: invItem.item_id.replace(/_/g, ' '),
+              rarity: 'unknown',
+              description: 'Taken in play; not from the original item list.',
+            };
 
             return (
               <div key={invItem.item_id} className="inventory-item">

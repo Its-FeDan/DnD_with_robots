@@ -47,8 +47,11 @@ class GameManager:
         return game_state
 
     def get_game(self, game_id: str) -> Optional[GameState]:
-        """Get game by ID"""
-        return self.games.get(game_id)
+        """Get game by ID, loading from disk if needed"""
+        game = self.games.get(game_id)
+        if game:
+            return game
+        return self.load_game(game_id)
 
     def save_game(self, game_id: str) -> bool:
         """Save game state to disk"""
