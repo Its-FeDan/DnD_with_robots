@@ -151,8 +151,25 @@ body {
 }
 
 .game-left,
+.game-center,
+.game-right {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.game-left,
 .game-right {
   overflow-y: auto;
+}
+
+.game-center {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-center .chatbox-container {
+  flex: 1;
+  min-height: 0;
 }
 
 /* Agent Status */
