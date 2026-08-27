@@ -7,6 +7,7 @@ from datetime import datetime
 from config import config
 from services.openrouter_client import openrouter_client
 from services.game_manager import game_manager
+from services.image_service import image_service
 from services.context_builder import context_builder
 from websocket.connection_manager import connection_manager
 from models.character import Character, CharacterType, Attribute, AttributeType, Position, InventoryItem, ActiveEffect
@@ -206,6 +207,9 @@ class DMAgent:
                     for key, value in arguments["initial_attributes"].items():
                         if key not in npc.attributes:
                             npc.attributes[key] = Attribute(current=value, type=AttributeType.CUSTOM)
+
+                avatar_description = arguments.get("avatar_description", arguments["name"])
+                npc.avatar_url = await image_service.generate_and_save_avatar(avatar_description, arguments["name"])
 
                 self.game.characters[npc_id] = npc
                 return {"success": True, "npc_id": npc_id}

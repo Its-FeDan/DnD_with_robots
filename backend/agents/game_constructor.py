@@ -347,9 +347,6 @@ Begin with Task 1: Create the story. Write your plan first, then execute.
                         "error": "Cannot finalize - tasks incomplete: " + "; ".join(errors)
                     }
 
-                # Generate DM avatar
-                dm_avatar_description = arguments.get("dm_avatar_description", "Dungeon Master, wise storyteller")
-                self.game.dm_state.avatar_url = await image_service.generate_and_save_avatar(dm_avatar_description, "DM")
                 return {"success": True, "message": "Game setup finalized - all tasks complete!"}
 
             return {"success": False, "error": "Unknown tool"}

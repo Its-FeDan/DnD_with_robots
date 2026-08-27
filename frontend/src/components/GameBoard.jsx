@@ -52,6 +52,9 @@ function GameBoard() {
             <h3>Characters</h3>
             {Object.values(gameState.characters || {}).map((char) => (
               <div key={char.id} className="character-card">
+                {char.avatar_url && (
+                  <img src={char.avatar_url} alt={char.name} className="character-avatar" />
+                )}
                 <h4>{char.name}</h4>
                 <div className="character-type">{char.type}</div>
                 {Object.entries(char.attributes || {}).map(([name, attr]) => (

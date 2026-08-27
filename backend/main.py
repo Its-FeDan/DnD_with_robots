@@ -1,5 +1,6 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Optional
 import uuid
@@ -182,6 +183,13 @@ async def handle_end_turn(game_id: str, client_id: str):
         await run_dm_turn(game_id)
     elif game:
         await connection_manager.send_game_state_update(game.model_dump())
+
+
+from config import config
+from pathlib import Path
+
+Path(config.ASSETS_DIR).mkdir(parents=True, exist_ok=True)
+app.mount("/assets", StaticFiles(directory=config.ASSETS_DIR), name="assets")
 
 
 if __name__ == "__main__":

@@ -134,7 +134,8 @@ class OpenRouterClient:
     async def generate_image(
         self,
         prompt: str,
-        model: Optional[str] = None
+        model: Optional[str] = None,
+        size: str = "1024x1024"
     ) -> str:
         """
         Generate an image using OpenRouter with retry logic
@@ -147,7 +148,9 @@ class OpenRouterClient:
             "model": model,
             "prompt": prompt,
             "n": 1,
-            "size": "512x512"
+            "size": size,
+            "aspect_ratio": "1:1",
+            "image_config": {"aspect_ratio": "1:1"},
         }
 
         max_retries = 2

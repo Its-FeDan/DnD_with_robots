@@ -20,10 +20,19 @@ class ImageService:
         """
         try:
             # Generate image prompt
-            prompt = f"Portrait of {description}, RPG character art style, detailed face, fantasy art"
+            prompt = (
+                f"Square 1:1 character portrait of {character_name}, {description}, "
+                "RPG bust shot, centered face, head and shoulders, no text, no gore, no violence"
+            )
 
-            # Generate image
-            image_data = await openrouter_client.generate_image(prompt)
+            image_data = await openrouter_client.generate_image(prompt, size="1024x1024")
+
+            if not image_data:
+                prompt = (
+                    f"Square 1:1 portrait of {character_name}, fantasy RPG character, "
+                    "bust shot, centered face, no text"
+                )
+                image_data = await openrouter_client.generate_image(prompt, size="1024x1024")
 
             if not image_data:
                 return self._get_placeholder_avatar()
