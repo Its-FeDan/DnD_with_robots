@@ -128,6 +128,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  overflow: hidden;
 }
 
 .game-header h1 {
@@ -142,34 +143,94 @@ body {
 }
 
 .game-main {
-  display: grid;
-  grid-template-columns: 1fr 2fr 1fr;
-  gap: 20px;
-  padding: 20px;
+  display: flex;
+  gap: 0;
+  padding: 12px;
   flex: 1;
   overflow: hidden;
+  min-height: 0;
+}
+
+.splitter {
+  flex: 0 0 8px;
+  background: #0f1626;
+  border-radius: 4px;
+  z-index: 2;
+}
+
+.splitter:hover,
+.splitter:active {
+  background: #f39c12;
+}
+
+.splitter-v {
+  cursor: col-resize;
+  margin: 0 4px;
+}
+
+.splitter-h {
+  cursor: row-resize;
+  height: 8px;
+  width: auto;
+  margin: 0 12px;
+  flex: 0 0 8px;
 }
 
 .game-left,
 .game-center,
 .game-right {
   min-height: 0;
+  min-width: 140px;
   overflow: hidden;
 }
 
 .game-left,
 .game-right {
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .game-center {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
 }
 
 .game-center .chatbox-container {
   flex: 1;
   min-height: 0;
+}
+
+.resizable-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.resizable-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.resizable-panel-body > .board-state,
+.resizable-panel-body > .quest-objectives,
+.resizable-panel-body > .dynamic-controls-panel,
+.resizable-panel-body > .characters-panel,
+.resizable-panel-body > .inventory-panel,
+.resizable-panel-body > .agent-status-container {
+  margin-bottom: 0;
+  margin-top: 0;
+  height: 100%;
+}
+
+.panel-splitter {
+  flex: 0 0 8px;
+  width: 100%;
+  margin: 4px 0 0;
 }
 
 /* Agent Status */
